@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:13
+    container_name: elearning-db
+    restart: always
+    environment:
+      POSTGRES_DB: elearning_db
+      POSTGRES_USER: elearning_user
+      POSTGRES_PASSWORD: elearning_password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # Backend API (NestJS)
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: elearning-server
+    restart: always
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: elearning_user
+      DATABASE_PASSWORD: elearning_password
+      DATABASE_NAME: elearning_db
+      JWT_SECRET: your-jwt-secret-key
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+    links:
+      - db
+
+  # AI Engine
+  ai-engine:
+    build:
+      context: ./ai-engine
+      dockerfile: Dockerfile
+    container_name: elearning-ai-engine
+    restart: always
+    environment:
+      OPENAI_API_KEY: your-openai-api-key
+      PORT: 3001
+    ports:
+      - "3001:3001"
+
+  # Frontend (Next.js)
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: elearning-client
+    restart: always
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://server:3000
+      NEXT_PUBLIC_AI_ENGINE_URL: http://ai-engine:3001
+    ports:
+      - "3002:3000"
+    depends_on:
+      - server
+      - ai-engine
+
+volumes:
+  db_data:
